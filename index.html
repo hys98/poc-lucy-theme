@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Lucy 테마 탐색 — 재설계 프로토타입 (LP2-49)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+ --bg:#FAF7EF;--surface:#FFFFFF;--surface2:#FBF9F3;--ink:#1B1915;--muted:#6B6459;--faint:#9A9284;--line:#E7E1D4;--chip:#ECE7DD;
+ --pos:#1E7A33;--neg:#C0392B;
+ --L1:#8A6D2F;--L1bg:#F6EEDD;--L2:#1E7A33;--L2bg:#E7F0E8;--L3:#4C5B7A;--L3bg:#ECEFF5;
+ --radius:0;--shadow:0 1px 2px rgba(30,25,15,.04),0 6px 20px rgba(30,25,15,.05);
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;}
+h1,h2,h3,.serif{font-family:"Noto Serif KR",serif;letter-spacing:-.01em;}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px;}
+button{font-family:inherit;cursor:pointer;}
+header.topnav{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:30;}
+.topnav .row{display:flex;align-items:center;gap:26px;height:60px;}
+.logo{font-family:"Noto Serif KR",serif;font-weight:700;font-size:22px;letter-spacing:.06em;}
+.navlinks{display:flex;gap:20px;font-size:13.5px;color:var(--muted);flex:1;}
+.navlinks a{text-decoration:none;}.navlinks a.active{color:#4C5B7A;font-weight:700;}
+.lang{border:1px solid var(--line);border-radius:20px;padding:5px 12px;font-size:12.5px;color:var(--muted);}
+
+.pagehead{padding:24px 0 4px;}
+.pagehead h1{margin:0 0 6px;font-size:26px;}
+.pagehead p{margin:0;color:var(--muted);font-size:13.5px;}
+
+.modebar{display:flex;align-items:center;gap:16px;margin:16px 0 8px;flex-wrap:wrap;}
+.segment{display:inline-flex;border:1px solid var(--line);border-radius:9px;background:var(--surface);padding:3px;}
+.segment button{border:0;background:transparent;padding:7px 16px;border-radius:7px;font-size:13.5px;color:var(--muted);font-weight:500;}
+.segment.mode button.on{background:var(--ink);color:#fff;}
+.segment.market{border:0;background:transparent;padding:0 0 0 16px;margin-left:2px;border-left:1px solid var(--line);}
+.segment.market button{padding:8px 6px;border-bottom:2px solid transparent;color:var(--muted);}
+.segment.market button.on{color:var(--ink);border-bottom-color:var(--ink);font-weight:700;}
+.segment.market button:disabled{color:var(--muted);cursor:default;}
+
+.searchbox{position:relative;margin:14px 0 6px;}
+.searchbox .field{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:11px;background:var(--surface);padding:0 14px;height:50px;}
+.searchbox .field:focus-within{border-color:var(--L2);box-shadow:0 0 0 3px var(--L2bg);}
+.searchbox input{flex:1;border:0;outline:0;background:transparent;font-size:15px;height:100%;}
+.searchbox .ico{color:var(--faint);font-size:17px;}
+.dropdown{position:absolute;left:0;right:0;top:56px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);z-index:25;overflow:hidden;max-height:440px;overflow-y:auto;}
+.dd-syn{background:#FBF4E8;border-bottom:1px solid #EAD9BC;color:#8a6d2f;font-size:12.5px;padding:9px 14px;}
+.dd-syn b{color:#6b511f;}
+.dd-group + .dd-group{border-top:1px solid var(--line);}
+.dd-head{font-size:11px;font-weight:700;color:var(--faint);letter-spacing:.04em;padding:8px 14px 3px;}
+.dd-item{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:13.5px;}
+.dd-item:hover{background:var(--surface2);}
+.dd-item .lvtag{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:5px;}
+.dd-item .crumb{color:var(--faint);font-size:11.5px;margin-left:auto;white-space:nowrap;}
+.dd-item .ret{font-weight:700;font-size:12.5px;min-width:52px;text-align:right;}
+mark{background:#FCEFC7;color:inherit;border-radius:2px;padding:0 1px;}
+
+/* toolbar: breadcrumb + view toggle */
+.toolbar{display:flex;align-items:center;gap:12px;margin:16px 0 10px;flex-wrap:wrap;}
+.bcrumb{display:flex;align-items:center;gap:7px;font-size:13.5px;flex-wrap:wrap;flex:1;}
+.bcrumb .seg{display:inline-flex;align-items:center;gap:6px;}
+.bcrumb .lvtag{font-size:10px;font-weight:800;padding:1px 6px;border-radius:5px;}
+.bcrumb a{cursor:pointer;color:var(--muted);text-decoration:none;}
+.bcrumb a:hover{color:var(--ink);text-decoration:underline;}
+.bcrumb .cur{color:var(--ink);font-weight:700;}
+.bcrumb .arrow{color:var(--faint);}
+.viewtoggle{display:inline-flex;border:1px solid var(--line);border-radius:9px;background:var(--surface);padding:3px;}
+.viewtoggle button{border:0;background:transparent;padding:6px 12px;border-radius:6px;font-size:12.5px;color:var(--muted);font-weight:600;}
+.viewtoggle button.on{background:var(--ink);color:#fff;}
+.live{font-size:11px;color:var(--pos);font-weight:700;display:inline-flex;align-items:center;gap:5px;}
+.live .dot{width:7px;height:7px;border-radius:50%;background:var(--pos);display:inline-block;animation:pulse 1.6s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* heatmap legend */
+.hmbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:2px 2px 10px;}
+.hmbar .rule{display:flex;align-items:center;gap:7px;}
+.legendbar{width:150px;height:11px;border-radius:6px;background:linear-gradient(90deg,#C0392B,#E0b4a8,#EDE7DB,#9CC6A6,#1E7A33);}
+.hmbar b{color:var(--ink);}
+
+/* treemap */
+.tmwrap{position:relative;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;}
+.node{position:absolute;overflow:hidden;border-radius:5px;cursor:pointer;transition:outline .08s;}
+.node:hover{outline:2.5px solid var(--ink);outline-offset:-2px;z-index:5;}
+.groupbox{position:absolute;border-radius:8px;background:rgba(0,0,0,.02);}
+.grouphead{position:absolute;font-size:11px;font-weight:800;color:var(--L1);padding:3px 8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.grouphead:hover{text-decoration:underline;}
+.node .lab{padding:6px 8px;height:100%;display:flex;flex-direction:column;justify-content:space-between;}
+.node .nm{font-size:11.5px;font-weight:700;line-height:1.15;}
+.node .rt{font-size:12px;font-weight:800;}
+.node .cx{font-size:10px;opacity:.85;}
+.node.dark .nm,.node.dark .rt,.node.dark .cx{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.32);}
+.node.light .nm,.node.light .rt,.node.light .cx{color:#1B1915;}
+.node.dim{opacity:.25;}
+
+/* list view */
+.tree .t-major{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--surface);overflow:hidden;}
+.t-major>.t-row{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;font-weight:700;}
+.t-major>.t-row:hover{background:var(--surface2);}
+.t-caret{color:var(--faint);font-size:12px;transition:transform .15s;}
+.t-major.open .t-caret{transform:rotate(90deg);}
+.t-count{font-size:11.5px;color:var(--muted);font-weight:500;}
+.t-minors{display:none;padding:2px 10px 10px 34px;}
+.t-major.open .t-minors{display:block;}
+.t-minor{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:7px;cursor:pointer;}
+.t-minor:hover{background:var(--surface2);}
+.t-minor .nm{flex:1;}
+.miniret{font-size:12px;font-weight:700;min-width:56px;text-align:right;}
+.t-barwrap{width:120px;background:var(--surface2);border-radius:4px;overflow:hidden;}
+.t-bar{height:7px;border-radius:4px;min-width:6px;}
+
+/* mid detail: 소분류 filter + company list */
+.subfilter{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:12px 2px;}
+.subfilter .lbl{font-size:11px;font-weight:800;color:var(--L3);background:var(--L3bg);border:1px solid #cdd6e6;border-radius:5px;padding:3px 8px;}
+.subchip{font-size:12px;color:var(--L3);background:var(--surface);border:1px solid #d3dbea;border-radius:16px;padding:4px 11px;cursor:pointer;}
+.subchip.on{background:var(--L3);color:#fff;border-color:var(--L3);}
+.colist{display:flex;flex-direction:column;gap:10px;margin-top:6px;}
+.co{border:1px solid var(--line);background:var(--surface);border-radius:11px;padding:13px 15px;transition:.1s;}
+.co.hide{display:none;}
+.co-top{display:flex;align-items:center;gap:11px;}
+.co-tick{font-size:15px;font-weight:800;}
+.co-name{color:var(--muted);font-size:12.5px;}
+.co-ret{margin-left:auto;font-size:15px;font-weight:800;}
+.co-crumb{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--faint);margin:6px 0 8px;flex-wrap:wrap;}
+.co-crumb .cl{cursor:pointer;}.co-crumb .cl:hover{text-decoration:underline;color:var(--muted);}
+.subwrap{display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+.subwrap .slabel{font-size:10.5px;font-weight:800;color:var(--L3);background:var(--L3bg);border:1px solid #cdd6e6;border-radius:5px;padding:2px 7px;}
+.tag{font-size:11.5px;color:var(--L3);background:var(--L3bg);border:1px solid #d3dbea;border-radius:6px;padding:3px 8px;cursor:pointer;}
+.tag.on{background:var(--L3);color:#fff;}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.hint{font-size:12px;color:var(--muted);margin:4px 2px 0;}
+
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:#fff;border-radius:8px;padding:9px 11px;font-size:12px;z-index:100;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:240px;opacity:0;transition:opacity .08s;}
+.tip b{font-family:"Noto Serif KR",serif;}
+.tip .r{display:flex;justify-content:space-between;gap:16px;margin-top:3px;color:#cfc9bd;}
+.tip .r span:last-child{color:#fff;font-weight:600;}
+.tip .c{color:#b7c6ad;font-size:10.5px;margin-bottom:4px;}
+footer.fn{color:var(--faint);font-size:11.5px;padding:26px 0 40px;text-align:center;}
+/* 프로덕션 정합: 라운드 제거(사각). 히트맵 타일/그룹/범례/상태닷만 예외 */
+.lang,.searchbox .field,.dropdown,.dd-item .lvtag,.dd-item .ret,.bcrumb .lvtag,
+.segment,.segment button,.viewtoggle,.viewtoggle button,.subfilter .lbl,.subchip,
+.slabel,.tag,.co,.tree .t-major,.t-minor,.t-barwrap,.t-bar,.tip,mark,.hmbar .legendbar{border-radius:0!important;}
+.node,.groupbox,.grouphead,.live .dot{border-radius:0!important;}
+</style>
+</head>
+<body data-palette="#1E7A33,#C0392B,#4C5B7A">
+<header class="topnav"><div class="wrap row">
+  <div class="logo">LUCY</div>
+  <nav class="navlinks"><a>공시 리서치</a><a>기관투자자 보유종목</a><a>내부자 거래</a><a class="active">주식 테마</a><a>ETF 테마</a><a>신규상장</a><a>보유기관</a></nav>
+  <div class="lang">🌐 Ko ▾</div>
+</div></header>
+
+<main class="wrap">
+  <div class="pagehead">
+    <h1 id="pageTitle">주식 테마</h1>
+    <p>sec 공시자료를 토대로 실시간 최신화되는 테마를 확인하세요.</p>
+  </div>
+
+  <div class="modebar">
+    <div class="segment mode">
+      <button data-mode="stock" class="on">주식 테마</button>
+      <button data-mode="etf">ETF 테마</button>
+    </div>
+    <div class="segment market">
+      <button class="on">미장</button>
+      <button disabled>국장</button>
+    </div>
+  </div>
+
+  <div class="searchbox">
+    <div class="field">
+      <span class="ico">🔍</span>
+      <input id="q" autocomplete="off" placeholder="테마·중분류·소분류·회사명·티커 검색 (예: 반도체, 엔비디아, TRT, 원전)" />
+    </div>
+    <div class="dropdown" id="dropdown" style="display:none;"></div>
+  </div>
+
+  <div class="toolbar">
+    <div class="bcrumb" id="bcrumb"></div>
+    <span class="live"><span class="dot"></span>실시간</span>
+    <div class="viewtoggle" id="viewToggle">
+      <button data-view="heat" class="on">히트맵</button>
+      <button data-view="list">목록</button>
+    </div>
+  </div>
+
+  <div id="viewRoot"></div>
+
+  <footer class="fn">Lucy Agent Portal · 재설계 프로토타입 — 종목·수익률·소분류는 실관측(반도체 예시 상세), 시가총액은 시연용 목업.</footer>
+</main>
+<div class="tip" id="tip"></div>
+
+<script>
+/* ---------------- DATA ---------------- */
+function C(t,cn,ret,sub){return {t,cn:cn||'',ret,sub:sub||[]};}
+const STOCK={
+ "정보통신·기술 인프라":[
+  {nm:"반도체",cnt:79,ret:79.1,cap:920,cos:[
+    C("AXTI","AXT",215.8,["화합물 반도체 기술","통신 및 RF 반도체","5G 네트워크 및 서비스"]),
+    C("PDFS","PDF 솔루션스",77.2,["반도체 제조 장비 및 소재","반도체 파운드리 및 제조 서비스","산업 및 운영 최적화용 AI"]),
+    C("LSCC","래티스 세미컨덕터",75.6,["시스템 온 칩(SoC) 및 임베디드 프로세싱","자동차 및 IoT 애플리케이션 반도체"]),
+    C("CRDO","크레도 테크놀로지 그룹 홀딩",65.1,["통신 및 RF 반도체","데이터 센터 네트워킹 및 연결성","AI 및 고성능 컴퓨팅(HPC) 반도체"]),
+    C("TRT","트리오 테크 인터내셔널",59.0,["반도체 및 전자 제품 생산 장비","일반 산업 제조 장비","일반 전자 부품"]),
+    C("NPO","엔프로",54.1,["전자 및 배터리용 첨단 화학 소재","정밀 화학 및 특수 원료","센서 기술 및 시스템"]),
+    C("ENTG","인테그리스",51.3,["반도체 제조 장비 및 소재","전자 및 반도체 소재"]),
+    C("IPWR","아이디얼 파워",23.9,["전력 전자 및 시스템","아날로그·전력·혼합 신호 반도체"]),
+    C("INDI","인디 세미컨덕터",-1.6,["자동차 및 IoT 애플리케이션 반도체","ADAS 및 자율주행 시스템"]),
+  ]},
+  {nm:"전자장비 및 부품",cnt:57,ret:45.7,cap:560,tks:["CTS","MEI","FEIM"]},
+  {nm:"통신서비스 및 5G 위성통신",cnt:44,ret:12.4,cap:480,tks:["GSAT","IRDM","VSAT"]},
+  {nm:"클라우드 인프라 및 데이터센터",cnt:23,ret:58.9,cap:610,tks:["NTNX","CORZ","FSLY"]},
+  {nm:"컴퓨터 및 서버 네트워크 장비",cnt:16,ret:53.4,cap:430,tks:["RBBN","UI","ANET"]},
+  {nm:"사물인터넷 및 엣지컴퓨팅",cnt:13,ret:9.1,cap:170,tks:["DGII","SWIR"]},
+  {nm:"AI 인프라",cnt:11,ret:22.8,cap:340,tks:["SMCI","VRT"]},
+  {nm:"디스플레이 및 광학부품",cnt:9,ret:37.6,cap:150,tks:["FN","OLED","OPTX"]},
+  {nm:"자율주행",cnt:6,ret:-8.3,cap:120,tks:["MBLY","LAZR"]},
+  {nm:"블록체인",cnt:5,ret:-14.2,cap:90,tks:["MARA","RIOT"]},
+  {nm:"양자컴퓨팅 및 초고성능컴퓨팅",cnt:4,ret:41.0,cap:80,tks:["IONQ","RGTI"]},
+ ],
+ "에너지·자원":[
+  {nm:"자원 탐사 및 생산",cnt:138,ret:39.7,cap:700,tks:["LB","METC","NCSM"]},
+  {nm:"정유 및 석유화학",cnt:31,ret:46.6,cap:520,tks:["MMLP","SLNG","DINO"]},
+  {nm:"원자력 발전",cnt:14,ret:44.8,cap:300,tks:["CEG","SMR","OKLO"]},
+  {nm:"신재생·전력",cnt:22,ret:-5.6,cap:260,tks:["RUN","NOVA"]},
+  {nm:"금속 및 비철금속 제련",cnt:10,ret:25.8,cap:210,tks:["AZZ","CRS","KALU"]},
+ ],
+ "헬스케어·바이오":[
+  {nm:"바이오 신약",cnt:64,ret:-11.7,cap:520,tks:["CRSP","SAVA"]},
+  {nm:"병원 및 의료서비스",cnt:39,ret:25.9,cap:400,tks:["INNV","LFST","NHC"]},
+  {nm:"헬스케어 솔루션",cnt:19,ret:37.1,cap:300,tks:["AGL","AHCO","AMN"]},
+ ],
+ "미디어·엔터테인먼트":[
+  {nm:"게임 및 e스포츠",cnt:28,ret:25.4,cap:360,tks:["ACEL","MGM","FLL"]},
+  {nm:"팬덤·IP 비즈니스",cnt:3,ret:77.5,cap:70,tks:["FNKO","GITS","PLBY"]},
+ ],
+ "운송·물류":[
+  {nm:"항공·해운",cnt:15,ret:6.7,cap:190,tks:["ZIM","MATX"]},
+  {nm:"화물 육상운송",cnt:1,ret:34.4,cap:40,tks:["UHAL.B"]},
+ ],
+};
+const ETF={
+ "섹터":[
+  {nm:"반도체",cnt:9,ret:41.0,cap:480,tks:["SMH","SOXX","XSD"]},
+  {nm:"에너지",cnt:7,ret:-6.1,cap:210,tks:["XLE","ICLN"]},
+  {nm:"헬스케어",cnt:6,ret:8.2,cap:240,tks:["XLV","IHI"]},
+ ],
+ "전략":[
+  {nm:"레버리지·인버스",cnt:24,ret:15.2,cap:520,tks:["SOXL","TQQQ","TBT"]},
+  {nm:"커버드콜·인컴",cnt:12,ret:8.4,cap:300,tks:["JEPI","JEPQ"]},
+ ],
+ "국가":[
+  {nm:"미국",cnt:14,ret:18.7,cap:640,tks:["SPY","VOO","IWM"]},
+  {nm:"신흥국",cnt:8,ret:-2.4,cap:230,tks:["EEM","INDA"]},
+ ],
+ "개별기업":[
+  {nm:"슈퍼마이크로컴퓨터",cnt:2,ret:32.7,cap:90,tks:["SMCL","SCA"]},
+  {nm:"엑슨 모빌",cnt:2,ret:8.4,cap:70,tks:["XOMO","XOMX"]},
+ ],
+};
+const SYN={"원전":"원자력","반도체칩":"반도체","코인":"블록체인","챗지피티":"AI 인프라"};
+
+/* fill synthetic companies for mids that only have tks */
+function coName(t){return t;}
+function expandCos(mid){
+  if(mid.cos) return mid.cos;
+  const tks=mid.tks||[];
+  const offs=[8,-6,4,-3,10];
+  const wt=[.5,.3,.2,.15,.1];
+  const wsum=tks.reduce((a,_,i)=>a+(wt[i]||.08),0);
+  mid.cos=tks.map((t,i)=>C(t,"",Math.round((mid.ret+(offs[i%offs.length]))*10)/10,[]));
+  mid.cos.forEach((c,i)=>{c.cap=Math.round(mid.cap*((wt[i]||.08)/wsum));});
+  return mid.cos;
+}
+// company caps for real-cos mids (반도체): distribute by return rank as proxy
+(function(){
+  for(const maj in STOCK) STOCK[maj].forEach(m=>{
+    if(m.cos){ const n=m.cos.length; m.cos.forEach((c,i)=>{ if(c.cap==null) c.cap=Math.round(m.cap*(1.6-i*(1.1/n))/n*1.3); }); }
+  });
+})();
+
+/* ---------------- state / router ---------------- */
+let state={mode:'stock',view:'heat',level:'overview',major:null,mid:null,sub:null};
+const data=()=>state.mode==='stock'?STOCK:ETF;
+const majors=()=>Object.keys(data());
+const midsOf=maj=>data()[maj]||[];
+const findMid=(maj,nm)=>midsOf(maj).find(m=>m.nm===nm);
+
+/* ---------------- color ---------------- */
+const lerp=(a,b,t)=>a+(b-a)*t, hx=n=>('0'+Math.round(n).toString(16)).slice(-2);
+function retColor(r){
+ const s=[{v:-30,c:[176,57,43]},{v:-8,c:[214,164,150]},{v:0,c:[224,216,200]},{v:20,c:[150,192,158]},{v:80,c:[30,122,51]}];
+ r=Math.max(-30,Math.min(80,r));
+ for(let i=0;i<s.length-1;i++){if(r<=s[i+1].v){const t=(r-s[i].v)/(s[i+1].v-s[i].v);const c=[0,1,2].map(k=>lerp(s[i].c[k],s[i+1].c[k],t));return '#'+hx(c[0])+hx(c[1])+hx(c[2]);}}
+ return '#1E7A33';
+}
+const isLight=r=>r>-6&&r<24;
+const fmt=r=>(r>=0?'+':'')+(+r).toFixed(1)+'%';
+const esc=s=>(''+s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// 이름이 박스 안에 잘리지 않고 들어가는지 추정 (한글 기준 폭 ~13px/글자)
+function nameFits(name,w,h){
+ const cpl=Math.max(1,Math.floor((w-16)/13));
+ const lines=Math.ceil(name.length/cpl);
+ return lines>=1 && (lines*16 + 18) <= h && w>=64; // 18=수익률 줄 여유
+}
+
+/* ---------------- squarified treemap ---------------- */
+function squarify(items,X,Y,W,H){
+ // items:[{value,...}] -> pushes {x,y,w,h}
+ const total=items.reduce((a,b)=>a+b.value,0)||1;
+ let nodes=items.map(o=>({o,area:o.value/total*(W*H)})).sort((a,b)=>b.area-a.area);
+ const out=[]; let x=X,y=Y,w=W,h=H,row=[];
+ const short=()=>Math.min(w,h);
+ const worst=(rw,len)=>{const s=rw.reduce((a,b)=>a+b.area,0);const mx=Math.max(...rw.map(r=>r.area));const mn=Math.min(...rw.map(r=>r.area));return Math.max(len*len*mx/(s*s),s*s/(len*len*mn));};
+ function lay(rw){
+   const s=rw.reduce((a,b)=>a+b.area,0);
+   if(w>=h){const rW=s/h;let cy=y;rw.forEach(n=>{const nh=n.area/rW;out.push({...n.o,x,y:cy,w:rW,h:nh});cy+=nh;});x+=rW;w-=rW;}
+   else{const rH=s/w;let cx=x;rw.forEach(n=>{const nw=n.area/rH;out.push({...n.o,x:cx,y,w:nw,h:rH});cx+=nw;});y+=rH;h-=rH;}
+ }
+ let i=0;
+ while(i<nodes.length){
+   const nd=nodes[i], nr=row.concat(nd);
+   if(row.length===0||worst(row,short())>=worst(nr,short())){row=nr;i++;}
+   else{lay(row);row=[];}
+ }
+ if(row.length)lay(row);
+ return out;
+}
+
+/* ---------------- tooltip ---------------- */
+const tip=document.getElementById('tip');
+function tipOn(el,html){el.addEventListener('mousemove',e=>{tip.style.opacity=1;tip.style.left=Math.min(e.clientX+14,window.innerWidth-250)+'px';tip.style.top=(e.clientY+14)+'px';tip.innerHTML=html;});el.addEventListener('mouseleave',()=>tip.style.opacity=0);}
+
+/* ---------------- breadcrumb ---------------- */
+function renderCrumb(){
+ const el=document.getElementById('bcrumb');
+ let h=`<span class="seg"><a data-nav="overview">${state.mode==='stock'?'주식 테마':'ETF 테마'}</a></span>`;
+ if(state.major){h+=`<span class="arrow">›</span><span class="seg"><span class="lvtag" style="color:var(--L1);background:var(--L1bg)">대분류</span>`+
+   (state.level==='major'?`<span class="cur">${esc(state.major)}</span>`:`<a data-nav="major">${esc(state.major)}</a>`)+`</span>`;}
+ if(state.mid){h+=`<span class="arrow">›</span><span class="seg"><span class="lvtag" style="color:var(--L2);background:var(--L2bg)">중분류</span>`+
+   (state.level==='mid'?`<span class="cur">${esc(state.mid)}</span>`:`<a data-nav="mid">${esc(state.mid)}</a>`)+`</span>`;}
+ if(state.sub){h+=`<span class="arrow">›</span><span class="seg"><span class="lvtag" style="color:var(--L3);background:var(--L3bg)">소분류</span><span class="cur">${esc(state.sub)}</span></span>`;}
+ el.innerHTML=h;
+ el.querySelectorAll('[data-nav]').forEach(a=>a.addEventListener('click',()=>{
+   const n=a.dataset.nav;
+   if(n==='overview')Object.assign(state,{level:'overview',major:null,mid:null,sub:null});
+   if(n==='major')Object.assign(state,{level:'major',mid:null,sub:null});
+   if(n==='mid')Object.assign(state,{level:'mid',sub:null});
+   render();
+ }));
+}
+
+/* ---------------- heatmap renders ---------------- */
+function heatOverview(){
+ const majs=majors();
+ const majItems=majs.map(m=>({nm:m,value:midsOf(m).reduce((a,x)=>a+x.cap,0)}));
+ const wrap=document.createElement('div');wrap.className='tmwrap';
+ const W=document.getElementById('viewRoot').clientWidth||1150, H=620;
+ wrap.style.height=H+'px';
+ const rects=squarify(majItems,0,0,W,H);
+ const PAD=3, HEAD=20;
+ rects.forEach(r=>{
+   const gb=document.createElement('div');gb.className='groupbox';
+   gb.style.cssText=`left:${r.x+PAD}px;top:${r.y+PAD}px;width:${r.w-PAD*2}px;height:${r.h-PAD*2}px;`;
+   wrap.appendChild(gb);
+   const gh=document.createElement('div');gh.className='grouphead';
+   gh.style.cssText=`left:${r.x+PAD+4}px;top:${r.y+PAD+2}px;max-width:${r.w-PAD*2-8}px;`;
+   gh.textContent=r.nm; gh.title='대분류 '+r.nm+' — 클릭하면 대분류 화면';
+   gh.addEventListener('click',()=>{Object.assign(state,{level:'major',major:r.nm,mid:null,sub:null});render();});
+   wrap.appendChild(gh);
+   const inner=squarify(midsOf(r.nm).map(m=>({...m,value:m.cap})),
+     r.x+PAD, r.y+PAD+HEAD, Math.max(1,r.w-PAD*2), Math.max(1,r.h-PAD*2-HEAD));
+   inner.forEach(n=>addNode(wrap,n,r.nm));
+ });
+ return wrap;
+}
+function heatMajor(){
+ const wrap=document.createElement('div');wrap.className='tmwrap';
+ const W=document.getElementById('viewRoot').clientWidth||1150,H=560;wrap.style.height=H+'px';
+ const inner=squarify(midsOf(state.major).map(m=>({...m,value:m.cap})),2,2,W-4,H-4);
+ inner.forEach(n=>addNode(wrap,n,state.major,true));
+ return wrap;
+}
+function addNode(wrap,n,maj,big){
+ const el=document.createElement('div');el.className='node '+(isLight(n.ret)?'light':'dark');
+ el.style.cssText=`left:${n.x+1}px;top:${n.y+1}px;width:${Math.max(0,n.w-2)}px;height:${Math.max(0,n.h-2)}px;background:${retColor(n.ret)};`;
+ const showName=nameFits(n.nm,n.w,n.h);
+ const showRet=n.w>=42&&n.h>=22;
+ el.innerHTML=`<div class="lab">${showName?`<div class="nm">${esc(n.nm)}</div>`:'<div></div>'}
+   <div>${showRet?`<div class="rt">${fmt(n.ret)}</div>`:''}${(big&&showName&&n.h>=64)?`<div class="cx">${n.cnt}종목</div>`:''}</div></div>`;
+ el.addEventListener('click',()=>{Object.assign(state,{level:'mid',major:maj,mid:n.nm,sub:null});render();});
+ tipOn(el,`<div class="c">${esc(maj)} (대분류)</div><b>${esc(n.nm)}</b>
+   <div class="r"><span>등락률</span><span>${fmt(n.ret)}</span></div>
+   <div class="r"><span>종목 수</span><span>${n.cnt}</span></div>
+   <div class="r"><span>시총(목업)</span><span>${n.cap}</span></div>`);
+ wrap.appendChild(el);
+}
+function heatMid(){
+ const mid=findMid(state.major,state.mid); const cos=expandCos(mid);
+ const frag=document.createDocumentFragment();
+ // company treemap
+ const wrap=document.createElement('div');wrap.className='tmwrap';
+ const W=document.getElementById('viewRoot').clientWidth||1150,H=Math.max(240,Math.min(460,120+cos.length*30));wrap.style.height=H+'px';
+ const rects=squarify(cos.map(c=>({...c,value:c.cap})),2,2,W-4,H-4);
+ rects.forEach(c=>{
+   const el=document.createElement('div');el.className='node co-node '+(isLight(c.ret)?'light':'dark');el.dataset.tk=c.t;
+   el.style.cssText=`left:${c.x+1}px;top:${c.y+1}px;width:${Math.max(0,c.w-2)}px;height:${Math.max(0,c.h-2)}px;background:${retColor(c.ret)};`;
+   const s=c.w>46&&c.h>32;
+   el.innerHTML=`<div class="lab">${s?`<div class="nm">${esc(c.t)}</div>`:''}<div>${(c.w>38&&c.h>22)?`<div class="rt">${fmt(c.ret)}</div>`:''}</div></div>`;
+   tipOn(el,`<div class="c">${esc(state.major)} › ${esc(state.mid)}</div><b>${esc(c.t)}</b>${c.cn?' '+esc(c.cn):''}
+     <div class="r"><span>등락률</span><span>${fmt(c.ret)}</span></div><div class="r"><span>시총(목업)</span><span>${c.cap}</span></div>`);
+   wrap.appendChild(el);
+ });
+ frag.appendChild(wrap);
+ // 소분류 filter (if any real subs)
+ const subs=[...new Set(cos.flatMap(c=>c.sub))];
+ const holder=document.createElement('div');
+ if(subs.length){
+   holder.innerHTML=`<div class="subfilter">`+
+     subs.map(s=>`<span class="subchip" data-sub="${esc(s)}"># ${esc(s)}</span>`).join('')+`</div>`;
+ }
+ // company list
+ const list=document.createElement('div');list.className='colist';
+ list.innerHTML=cos.map(c=>`
+   <div class="co" data-tk="${esc(c.t)}">
+     <div class="co-top"><span class="co-tick">${esc(c.t)}</span><span class="co-name">${esc(c.cn||'')}</span><span class="co-ret ${c.ret>=0?'pos':'neg'}">${fmt(c.ret)}</span></div>
+     <div class="co-crumb"><span class="cl" data-nav="major" style="color:var(--L1)">${esc(state.major)}</span><span>›</span><span class="cl" data-nav="mid" style="color:var(--L2)">${esc(state.mid)}</span><span>›</span><span>${esc(c.cn||c.t)}</span></div>
+     ${c.sub.length?`<div class="subwrap">${c.sub.map(s=>`<span class="tag" data-sub="${esc(s)}"># ${esc(s)}</span>`).join('')}</div>`:''}
+   </div>`).join('');
+ holder.appendChild(list);
+ frag.appendChild(holder);
+ return frag;
+}
+function bindMidInteractions(){
+ // subchip + tag click -> highlight
+ let active=null;
+ function apply(sub){
+   active=(active===sub)?null:sub;
+   document.querySelectorAll('.subchip').forEach(c=>c.classList.toggle('on',c.dataset.sub===active));
+   document.querySelectorAll('.tag').forEach(c=>c.classList.toggle('on',active&&c.dataset.sub===active));
+   const mid=findMid(state.major,state.mid);const cos=expandCos(mid);
+   const match=t=>!active||(cos.find(c=>c.t===t)?.sub.includes(active));
+   document.querySelectorAll('.co-node').forEach(n=>n.classList.toggle('dim',!match(n.dataset.tk)));
+   document.querySelectorAll('.co[data-tk]').forEach(n=>n.classList.toggle('hide',active&&!match(n.dataset.tk)));
+ }
+ document.querySelectorAll('[data-sub]').forEach(c=>c.addEventListener('click',()=>apply(c.dataset.sub)));
+ document.querySelectorAll('.co-crumb .cl').forEach(a=>a.addEventListener('click',()=>{
+   const n=a.dataset.nav; if(n==='major')Object.assign(state,{level:'major',mid:null,sub:null}); if(n==='mid')Object.assign(state,{level:'mid',sub:null}); render();
+ }));
+}
+
+/* ---------------- list view ---------------- */
+function listView(){
+ const wrap=document.createElement('div');wrap.className='tree';
+ const majs=state.level==='major'?[state.major]:majors();
+ wrap.innerHTML=majs.map((maj,i)=>{
+   const rows=midsOf(maj).slice().sort((a,b)=>b.ret-a.ret);
+   const mx=Math.max(...rows.map(r=>Math.abs(r.ret)),1);
+   const cnt=rows.reduce((a,x)=>a+x.cnt,0);
+   return `<div class="t-major ${i===0||state.level==='major'?'open':''}">
+    <div class="t-row"><span class="t-caret">▶</span><span style="flex:1">${esc(maj)}</span><span class="t-count">중분류 ${rows.length} · 종목 ${cnt}</span></div>
+    <div class="t-minors">${rows.map(m=>`<div class="t-minor" data-maj="${esc(maj)}" data-nm="${esc(m.nm)}">
+      <span class="nm">${esc(m.nm)} <span class="t-count">· ${m.cnt}종목</span></span>
+      <div class="t-barwrap"><div class="t-bar" style="width:${Math.round(Math.abs(m.ret)/mx*100)}%;background:${retColor(m.ret)}"></div></div>
+      <span class="miniret ${m.ret>=0?'pos':'neg'}">${fmt(m.ret)}</span></div>`).join('')}</div></div>`;
+ }).join('');
+ return wrap;
+}
+
+/* ---------------- heatmap legend ---------------- */
+function hmLegend(){
+ const d=document.createElement('div');d.className='hmbar';
+ d.innerHTML=`<div class="rule"><span>칸 <b>크기=시가총액</b>(목업)</span></div>
+   <div class="rule"><span><b>색=등락률</b></span><span>-30%</span><span class="legendbar"></span><span>+80%</span></div>
+   <div class="rule" style="color:var(--faint)">칸=${state.level==='mid'?'개별기업':'중분류'} · 묶음=대분류 · 클릭하면 드릴다운</div>`;
+ return d;
+}
+
+/* ---------------- dispatch ---------------- */
+function render(){
+ document.getElementById('pageTitle').textContent=state.mode==='stock'?'주식 테마':'ETF 테마';
+ renderCrumb();
+ const root=document.getElementById('viewRoot');root.innerHTML='';
+ if(state.view==='list'){root.appendChild(listView());
+   root.querySelectorAll('.t-major .t-row').forEach(r=>r.addEventListener('click',()=>r.parentElement.classList.toggle('open')));
+   root.querySelectorAll('.t-minor').forEach(r=>r.addEventListener('click',()=>{Object.assign(state,{level:'mid',major:r.dataset.maj,mid:r.dataset.nm,sub:null});state.view='heat';document.querySelectorAll('#viewToggle button').forEach(b=>b.classList.toggle('on',b.dataset.view==='heat'));render();}));
+   return;
+ }
+ if(state.level==='mid'){root.appendChild(hmLegend());root.appendChild(heatMid());bindMidInteractions();return;}
+ root.appendChild(hmLegend());
+ root.appendChild(state.level==='major'?heatMajor():heatOverview());
+}
+
+/* ---------------- controls ---------------- */
+document.querySelectorAll('.segment.mode button').forEach(b=>b.addEventListener('click',()=>{
+ document.querySelectorAll('.segment.mode button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+ Object.assign(state,{mode:b.dataset.mode,level:'overview',major:null,mid:null,sub:null});render();
+}));
+document.querySelectorAll('#viewToggle button').forEach(b=>b.addEventListener('click',()=>{
+ document.querySelectorAll('#viewToggle button').forEach(x=>x.classList.remove('on'));b.classList.add('on');state.view=b.dataset.view;render();
+}));
+
+/* ---------------- search ---------------- */
+const qEl=document.getElementById('q'),dd=document.getElementById('dropdown');
+function buildIndex(){
+ const idx=[];
+ [['stock',STOCK,'주식'],['etf',ETF,'ETF']].forEach(([mk,dset,lab])=>{
+   for(const maj in dset){
+     idx.push({type:'대분류',mk,label:maj,major:maj,crumb:lab});
+     dset[maj].forEach(m=>{
+       idx.push({type:'중분류',mk,label:m.nm,major:maj,mid:m.nm,ret:m.ret,crumb:maj});
+       (m.cos||[]).forEach(c=>{
+         idx.push({type:'회사·티커',mk,label:c.t,major:maj,mid:m.nm,ret:c.ret,cn:c.cn,crumb:maj+' › '+m.nm});
+         if(c.cn)idx.push({type:'회사명',mk,label:c.cn,tk:c.t,major:maj,mid:m.nm,ret:c.ret,crumb:maj+' › '+m.nm});
+         c.sub.forEach(s=>idx.push({type:'소분류',mk,label:s,major:maj,mid:m.nm,sub:s,ret:c.ret,crumb:maj+' › '+m.nm}));
+       });
+       (m.tks||[]).forEach(t=>idx.push({type:'회사·티커',mk,label:t,major:maj,mid:m.nm,ret:m.ret,crumb:maj+' › '+m.nm}));
+     });
+   }
+ });
+ return idx;
+}
+const INDEX=buildIndex();
+qEl.addEventListener('input',()=>{
+ let raw=qEl.value.trim();
+ if(!raw){dd.style.display='none';return;}
+ let q=raw, synMsg='';
+ if(SYN[raw]){synMsg=`‘<b>${esc(raw)}</b>’ 대신 ‘<b>${esc(SYN[raw])}</b>’ 결과 (유사어)`;q=SYN[raw];}
+ const ql=q.toLowerCase();
+ const hits=INDEX.filter(x=>x.label.toLowerCase().includes(ql));
+ const order=['회사명','회사·티커','소분류','중분류','대분류'];
+ const grp={};hits.forEach(h=>{const k=h.type==='회사명'?'회사명':h.type;(grp[k]=grp[k]||[]).push(h);});
+ // dedup 회사·티커
+ let html=synMsg?`<div class="dd-syn">🔎 ${synMsg}</div>`:'';let shown=0;
+ order.forEach(type=>{
+   let arr=grp[type];if(!arr||!arr.length)return;
+   const seen=new Set();arr=arr.filter(a=>{const k=a.label+a.crumb;if(seen.has(k))return false;seen.add(k);return true;});
+   html+=`<div class="dd-group"><div class="dd-head">${type}</div>`;
+   arr.slice(0,6).forEach(h=>{shown++;
+     const col=h.type==='대분류'?'--L1':h.type==='중분류'?'--L2':h.type==='소분류'?'--L3':'--ink';
+     html+=`<div class="dd-item" data-mk="${h.mk}" data-major="${esc(h.major||'')}" data-mid="${esc(h.mid||'')}" data-sub="${esc(h.sub||'')}">
+       <span class="lvtag" style="color:#fff;background:var(${col})">${h.mk==='stock'?'주식':'ETF'}·${type}</span>
+       <span>${esc(h.label)}</span>${h.cn&&type!=='회사명'?`<span class="crumb">${esc(h.cn)}</span>`:''}
+       <span class="crumb">${esc(h.crumb||'')}</span>
+       ${typeof h.ret==='number'?`<span class="ret ${h.ret>=0?'pos':'neg'}">${fmt(h.ret)}</span>`:''}</div>`;
+   });
+   html+='</div>';
+ });
+ if(!shown&&!synMsg)html=`<div class="dd-group"><div class="dd-item" style="color:var(--muted)">결과가 없습니다.</div></div>`;
+ dd.innerHTML=html;dd.style.display='block';
+ dd.querySelectorAll('.dd-item[data-major]').forEach(it=>it.addEventListener('click',()=>{
+   const mk=it.dataset.mk;
+   if(mk&&mk!==state.mode){state.mode=mk;document.querySelectorAll('.segment.mode button').forEach(b=>b.classList.toggle('on',b.dataset.mode===mk));}
+   const major=it.dataset.major||null, mid=it.dataset.mid||null, sub=it.dataset.sub||null;
+   if(mid) Object.assign(state,{level:'mid',major,mid,sub:sub||null});
+   else if(major) Object.assign(state,{level:'major',major,mid:null,sub:null});
+   state.view='heat';document.querySelectorAll('#viewToggle button').forEach(b=>b.classList.toggle('on',b.dataset.view==='heat'));
+   dd.style.display='none';qEl.value='';render();
+   if(sub){ // highlight the sub after render
+     setTimeout(()=>{const chip=document.querySelector(`.subchip[data-sub="${CSS.escape(sub)}"]`);if(chip)chip.click();},60);
+   }
+ }));
+});
+document.addEventListener('click',e=>{if(!e.target.closest('.searchbox'))dd.style.display='none';});
+
+render();
+window.addEventListener('resize',()=>{clearTimeout(window._rt);window._rt=setTimeout(render,200);});
+</script>
+</body>
+</html>
